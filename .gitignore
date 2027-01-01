@@ -8,3 +8,6 @@ client/dist/
 server/node_modules/
 src-tauri/target/
 data/
+android/build-manual/
+android/app/src/main/assets/
+*.apk

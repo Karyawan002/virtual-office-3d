@@ -1,7 +1,7 @@
 // client/src/lib/api.ts
 import { createClient } from "@supabase/supabase-js";
 
-export const SERVER_URL = import.meta.env.VITE_SERVER_URL || "http://localhost:4000";
+export const SERVER_URL = localStorage.getItem("vo-server-url") || import.meta.env.VITE_SERVER_URL || "http://localhost:4000";
 export const CLAUDE_OAUTH_URL = import.meta.env.VITE_CLAUDE_OAUTH_URL || "";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;

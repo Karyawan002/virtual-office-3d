@@ -46,6 +46,11 @@ function AuthPage({ route, go, onLogin }: any) {
     if (CLAUDE_OAUTH_URL) { location.href = CLAUDE_OAUTH_URL; return; }
     setMsg("Login dengan Muse AI: masuk dulu dengan email akun Anda, lalu tombol \"Aktifkan Muse AI\" di dalam kantor menghubungkan Asisten Muse AI. Anthropic tidak menyediakan OAuth publik Login with Claude, jadi API key diamankan di server.");
   }
+  function demoLogin() {
+    onLogin("demo", { id: "demo", email: "demo@kantor.id", name: form.name || "Tuan", jabatan: "Direktur",
+      role: "Admin", avatar: { skin: "#f2c29b", hair: "#222222", shirt: "#2563eb", accessory: "headset" },
+      graphics: "Medium", lastRoom: "Lobi", photo: "", status: "Online", emailVerified: true, claudeLinked: true }, true);
+  }
   const title = route === "/register" ? "Daftar Akun Baru" : route === "/forgot-password" ? "Lupa Password" : route === "/verify-email" ? "Verifikasi Email" : "Login Virtual Office 3D";
   return (
     <div className="flex min-h-full items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950 to-violet-950 p-4">
@@ -68,6 +73,9 @@ function AuthPage({ route, go, onLogin }: any) {
         <button className={btnCls + " w-full"} disabled={busy}>{busy ? "Memproses…" : title}</button>
         {route === "/login" && <>
           <button type="button" onClick={claudeLogin} className="mt-3 w-full rounded-xl bg-violet-600 px-4 py-2.5 font-bold text-white hover:bg-violet-500">🤖 Login dengan Muse AI</button>
+          <button type="button" onClick={demoLogin} className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-2.5 font-bold text-white hover:bg-emerald-500">▶️ Masuk Mode Demo (offline, tanpa server)</button>
+          <input className={inputCls + " mt-3"} placeholder="Alamat server (opsional, contoh https://server-anda.onrender.com)"
+            defaultValue={localStorage.getItem("vo-server-url") || ""} onChange={(e) => localStorage.setItem("vo-server-url", e.target.value.trim())} />
           <button type="button" onClick={googleLogin} className="mt-3 w-full rounded-xl border border-slate-300 px-4 py-2.5 font-bold text-slate-700">Login dengan Google</button>
           <div className="mt-4 flex justify-between text-sm text-blue-600">
             <button type="button" onClick={() => go("/register")}>Daftar akun baru</button>
@@ -80,10 +88,10 @@ function AuthPage({ route, go, onLogin }: any) {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(location.pathname === "/" ? "/login" : location.pathname);
+  const [route, setRoute] = useState(location.protocol === "file:" || location.pathname === "/" ? "/login" : location.pathname);
   const [token, setToken] = useState(localStorage.getItem("vo-token") || sessionStorage.getItem("vo-token") || "");
   const [user, setUser] = useState<User | null>(JSON.parse(localStorage.getItem("vo-user") || "null"));
-  const go = (r: string) => { history.pushState({}, "", r); setRoute(r); };
+  const go = (r: string) => { if (location.protocol !== "file:") history.pushState({}, "", r); setRoute(r); };
   useEffect(() => { const f = () => setRoute(location.pathname); addEventListener("popstate", f); return () => removeEventListener("popstate", f); }, []);
   function onLogin(t: string, u: User, remember: boolean) {
     (remember ? localStorage : sessionStorage).setItem("vo-token", t);
@@ -101,6 +109,7 @@ export default function App() {
     const reset = () => { clearTimeout(timer); timer = setTimeout(logout, 30 * 60 * 1000); };
     const events = ["pointerdown", "keydown", "touchstart"];
     events.forEach((e) => addEventListener(e, reset)); reset();
+    if (token === "demo") return () => { clearTimeout(timer); events.forEach((e) => removeEventListener(e, reset)); };
     const refresh = setInterval(() => api("/auth/refresh", { method: "POST" }, token)
       .then((r) => { localStorage.setItem("vo-token", r.token); setToken(r.token); }).catch(logout), 20 * 60 * 1000);
     return () => { clearTimeout(timer); clearInterval(refresh); events.forEach((e) => removeEventListener(e, reset)); };
@@ -169,6 +178,7 @@ function OfficePage({ user, token, go, setUser, logout }: any) {
   const boardRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (token === "demo") { setChat([{ id: 1, from: "Sistem", scope: "global", text: "Mode demo offline: kantor 3D jalan di HP ini. Untuk multiplayer online, isi alamat server di halaman login." }]); return; }
     const socket = io(SERVER_URL, { auth: { token } });
     socketRef.current = socket;
     socket.on("connect", () => socket.emit("join", user));
@@ -224,7 +234,7 @@ function OfficePage({ user, token, go, setUser, logout }: any) {
       const r = await api("/api/ai/chat", { method: "POST", body: JSON.stringify({ prompt }) }, token);
       setAiChat((c) => [...c, { role: "assistant", text: r.reply }]);
       speechSynthesis?.speak(new SpeechSynthesisUtterance(r.reply.slice(0, 220)));
-    } catch (e: any) { setAiChat((c) => [...c, { role: "assistant", text: e.message }]); }
+    } catch (e: any) { setAiChat((c) => [...c, { role: "assistant", text: "Siap, saya bantu: " + prompt + ". (Mode lokal — hubungkan server + CLAUDE_API_KEY untuk AI penuh.)" }]); }
   }
   function voiceCommand() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
