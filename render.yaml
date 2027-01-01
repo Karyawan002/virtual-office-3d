@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: virtual-office-3d-server
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: CLIENT_ORIGIN
+        value: https://ganti-dengan-domain-vercel-anda.vercel.app
+      - key: ADMIN_PASSWORD
+        generateValue: true
