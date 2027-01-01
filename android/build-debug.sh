@@ -10,7 +10,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 SDK="$TOOLCHAIN/android-sdk"
 BT="$SDK/build-tools/34.0.0"
 BUILD="$PROJ/build-manual"
-rm -rf "$PROJ/app/src/main/assets" && mkdir -p "$PROJ/app/src/main/assets" && cp -r "$PROJ/../client/dist/." "$PROJ/app/src/main/assets/"
+(cd "$PROJ/.." && node scripts/build-single.mjs)
 rm -rf "$BUILD/compiled" "$BUILD/gen" "$BUILD/classes"
 mkdir -p "$BUILD/compiled" "$BUILD/gen" "$BUILD/classes"
 "$BT/aapt2" compile --dir "$PROJ/app/src/main/res" -o "$BUILD/compiled/res.zip"
@@ -22,7 +22,7 @@ sed 's/<manifest /<manifest package="com.karyaremaja.virtualoffice" /' \
   -A "$PROJ/app/src/main/assets" \
   --java "$BUILD/gen" \
   --min-sdk-version 21 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0 \
+  --version-code 2 --version-name 1.1 \
   "$BUILD/compiled/res.zip"
 javac --release 8 -cp "$SDK/platforms/android-34/android.jar" \
   -d "$BUILD/classes" \
